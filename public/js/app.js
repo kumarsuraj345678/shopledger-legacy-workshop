@@ -399,9 +399,16 @@ function loadGstReconciliation() {
     var html = '';
     for (var i = 0; i < data.rows.length; i++) {
       var r = data.rows[i];
+      var statusReasons = [];
+      if (r.discountMismatch) statusReasons.push('Discount Missing Coupon');
+      if (r.subtotalDelta != null && Math.abs(r.subtotalDelta) >= 0.01) statusReasons.push('Subtotal Mismatch');
+      if (Math.abs(r.taxDelta) >= 0.01) statusReasons.push('GST Mismatch');
+      if (Math.abs(r.delta) >= 0.01) statusReasons.push('Total Mismatch');
+      var statusText = r.matched ? 'Matched' : (statusReasons.join(', ') || 'Mismatch');
       var badge = r.matched
-        ? '<span class="status-pill completed">Matched</span>'
-        : '<span class="status-pill cancelled">Mismatch</span>';
+        ? '<span class="status-pill completed">' + statusText + '</span>'
+        : '<span class="status-pill cancelled">' + statusText + '</span>';
+      var couponCode = String(r.coupon || '').trim();
 
       var deltaStr = (r.delta > 0 ? '+' : '') + fmtMoney(r.delta);
       var deltaStyle = r.matched ? 'color:#15803d' : 'color:#b91c1c;font-weight:700';
@@ -410,8 +417,9 @@ function loadGstReconciliation() {
         '<td><a class="btn-link" href="/orders/' + r.orderId + '/invoice" target="_blank">#' + r.orderId + ' &nearr;</a></td>' +
         '<td>' + r.date + '</td>' +
         '<td>' + r.customer + '</td>' +
-        '<td>' + (r.coupon ? '<span class="gst-badge">' + r.coupon + '</span>' : '-') + '</td>' +
-        '<td class="r">' + fmtMoney(r.ledgerSubtotal) + '</td>' +
+        '<td>' + (r.couponApplied && couponCode ? '<span class="gst-badge">' + couponCode + '</span>' : '-') + '</td>' +
+        '<td class="r">' + (r.ledgerSubtotal == null ? '-' : fmtMoney(r.ledgerSubtotal)) + '</td>' +
+        '<td class="r">' + fmtMoney(r.invoiceSubtotal) + '</td>' +
         '<td class="r">-' + fmtMoney(r.ledgerDiscount) + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerTax) + '</td>' +
         '<td class="r"><strong>' + fmtMoney(r.ledgerTotal) + '</strong></td>' +
